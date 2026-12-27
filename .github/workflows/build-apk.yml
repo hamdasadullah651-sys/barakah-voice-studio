@@ -1,0 +1,47 @@
+name: Build Barakah Voice Studio v1.1.0 APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip Project if Zipped
+        run: |
+          mkdir -p build_dir
+          ZIP_FILE=$(ls -t *.zip 2>/dev/null | head -n 1 || true)
+          if [ -n "$ZIP_FILE" ]; then
+            unzip -o "$ZIP_FILE" -d build_dir
+          else
+            cp -r app build.gradle.kts settings.gradle.kts gradle.properties build_dir/
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APK
+        working-directory: build_dir
+        run: gradle assembleDebug --no-daemon
+
+      - name: Rename Output APK
+        run: cp build_dir/app/build/outputs/apk/debug/app-debug.apk Barakah-Voice-Studio-v1.1.0.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Barakah-Voice-Studio-v1.1.0-APK
+          path: Barakah-Voice-Studio-v1.1.0.apk
